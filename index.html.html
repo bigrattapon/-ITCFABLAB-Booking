@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ITC FABLAB - Booking System (Orange Theme)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Kanit', sans-serif; }
+        /* ซ่อน Scrollbar ของแถบเลือกวันในเบราว์เซอร์ตระกูลต่างๆ */
+        .scrollbar-none::-webkit-scrollbar { display: none; }
+        .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col relative overflow-x-hidden">
+
+    <!-- เอฟเฟกต์แสงไฟสีส้มฟุ้งเป็นพื้นหลัง (Orange Aurora Background) -->
+    <div class="fixed top-0 left-1/4 w-96 h-96 bg-orange-600/10 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="fixed bottom-10 right-10 w-80 h-80 bg-amber-500/5 rounded-full blur-3xl pointer-events-none"></div>
+
+    <!-- ระบบแจ้งเตือนแบบลอยตัว (Toast Notification System) -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-3"></div>
+
+    <!-- Header / Navigation -->
+    <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="bg-gradient-to-br from-orange-500 to-amber-600 p-2.5 rounded-xl text-white shadow-lg shadow-orange-500/20">
+                    <i class="fa-solid fa-fire-burner text-xl"></i>
+                </div>
+                <div>
+                    <span class="text-xl font-black tracking-wider text-white">ITC <span class="bg-gradient-to-r from-orange-500 to-amber-400 bg-clip-text text-transparent">FABLAB</span></span>
+                    <p class="text-[10px] text-slate-400 uppercase tracking-widest font-semibold">Creative & Tech Innovation</p>
+                </div>
+            </div>
+            
+            <!-- Navigation Tabs for Switching Roles -->
+            <div class="flex items-center space-x-2 bg-slate-950/85 p-1 rounded-xl border border-slate-800">
+                <button onclick="switchTab('booking-tab')" id="nav-booking" class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all text-orange-500 bg-slate-900 shadow-inner">
+                    <i class="fa-regular fa-calendar-check text-base"></i>
+                    <span>จองห้องปฏิบัติการ</span>
+                </button>
+                <button onclick="switchTab('admin-tab')" id="nav-admin" class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-slate-400 hover:text-white transition-all">
+                    <i class="fa-solid fa-lock text-base text-amber-500"></i>
+                    <span>แอดมินพอร์ทัล</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Content Area -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 relative z-10">
+        
+        <!-- Hero Header -->
+        <div class="text-center my-6">
+            <h1 class="text-3xl md:text-5xl font-extrabold text-white tracking-tight leading-tight">
+                ITC <span class="bg-gradient-to-r from-orange-500 to-amber-400 bg-clip-text text-transparent">FABLAB</span> Booking
+            </h1>
+        </div>
+
+        <!-- ==================== TAB 1: USER BOOKING TAB ==================== -->
+        <div id="booking-tab-content" class="space-y-10 animate-fade-in">
+            
+            <!-- SECTION: Live Status Table (ตารางสถานะห้องวันนี้) -->
+            <section id="status-section" class="bg-slate-900/40 border border-slate-800 rounded-2xl p-6 backdrop-blur">
+                <div class="flex flex-col gap-5 w-full">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div>
+                            <h2 class="text-xl font-bold text-white flex items-center">
+                                <i class="fa-solid fa-table-list text-orange-500 mr-2.5"></i>
+                                ตารางสถานะห้องปฏิบัติการประจำวัน
+                            </h2>
+                            <p class="text-xs text-slate-400 mt-1">แสดงสถานะความว่างของแต่ละโซนแบบเรียลไทม์ (คุณสามารถคลิกปุ่มสถานะ "ว่าง" หรือแถบวันที่ เพื่อจองได้ทันที)</p>
+                        </div>
+                        <!-- ตัวเลือกปฏิทินเจาะจงวันที่ -->
+                        <div class="flex items-center space-x-3 bg-slate-950/80 border border-slate-800 rounded-xl p-2 self-stretch md:self-auto justify-between">
+                            <span class="text-xs text-slate-400 pl-2">ระบุวันที่:</span>
+                            <input type="date" id="status-date-filter" onchange="changeStatusDate(this.value)" class="bg-transparent text-sm text-orange-400 font-semibold focus:outline-none cursor-pointer">
+                        </div>
+                    </div>
+
+                    <!-- แถบเลือกวันอื่นแบบด่วน (Quick Date Tab Strip) -->
+                    <div class="border-t border-slate-800/80 pt-4">
+                        <p class="text-xs font-semibold text-slate-500 mb-2 uppercase tracking-wider flex items-center gap-1.5">
+                            <i class="fa-regular fa-calendar-days text-orange-500"></i>แถบด่วนเลือกวันอื่นๆ
+                        </p>
+                        <div class="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none" id="date-tabs-container">
+                            <!-- แถบปุ่มวันที่ 7 วันจะถูกเรนเดอร์แบบไดนามิกที่นี่ -->
+                        </div>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto rounded-xl border border-slate-800 mt-4">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-900/80 border-b border-slate-800 text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                                <th class="py-4 px-6">โซนห้องปฏิบัติการ / เครื่องมือ</th>
+                                <th class="py-4 px-6 text-center w-1/4">รอบเช้า (09:00 - 12:00 น.)</th>
+                                <th class="py-4 px-6 text-center w-1/4">รอบบ่าย (13:00 - 16:00 น.)</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800/60 text-sm">
+                            <!-- แถวที่ 1: 3D Printing -->
+                            <tr class="hover:bg-slate-900/20 transition">
+                                <td class="py-4 px-6 font-medium text-white flex items-center space-x-3">
+                                    <span class="bg-orange-500/10 text-orange-500 p-2 rounded-lg">
+                                        <i class="fa-solid fa-cube text-base"></i>
+                                    </span>
+                                    <div>
+                                        <p class="font-semibold">3D Printing</p>
+                                        <p class="text-xs text-slate-400 font-normal">เครื่องพิมพ์ 3 มิติ และเครื่องสแกนวัตถุความละเอียดสูง</p>
+                                    </div>
+                                </td>
+                                <td class="py-4 px-6 text-center" id="status-cell-zone1-morning"></td>
+                                <td class="py-4 px-6 text-center" id="status-cell-zone1-afternoon"></td>
+                            </tr>
+
+                            <!-- แถวที่ 2: Laser cut -->
+                            <tr class="hover:bg-slate-900/20 transition">
+                                <td class="py-4 px-6 font-medium text-white flex items-center space-x-3">
+                                    <span class="bg-amber-500/10 text-amber-500 p-2 rounded-lg">
+                                        <i class="fa-solid fa-scissors text-base"></i>
+                                    </span>
+                                    <div>
+                                        <p class="font-semibold">Laser cut</p>
+                                        <p class="text-xs text-slate-400 font-normal">เครื่องเจาะและตัดแผ่นอะคริลิค/วัสดุด้วยเลเซอร์</p>
+                                    </div>
+                                </td>
+                                <td class="py-4 px-6 text-center" id="status-cell-zone2-morning"></td>
+                                <td class="py-4 px-6 text-center" id="status-cell-zone2-afternoon"></td>
+                            </tr>
+
+                            <!-- แถวที่ 3: CNC Room -->
+                            <tr class="hover:bg-slate-900/20 transition">
+                                <td class="py-4 px-6 font-medium text-white flex items-center space-x-3">
+                                    <span class="bg-orange-500/10 text-orange-500 p-2 rounded-lg">
+                                        <i class="fa-solid fa-gears text-base"></i>
+                                    </span>
+                                    <div>
+                                        <p class="font-semibold">CNC Room</p>
+                                        <p class="text-xs text-slate-400 font-normal">ห้องสลักลาย เจาะกลึงไม้และโลหะแผ่นอ่อน</p>
+                                    </div>
+                                </td>
+                                <td class="py-4 px-6 text-center" id="status-cell-zone3-morning"></td>
+                                <td class="py-4 px-6 text-center" id="status-cell-zone3-afternoon"></td>
+                            </tr>
+
+                            <!-- แถวที่ 4: Co-Working & Meeting Room -->
+                            <tr class="hover:bg-slate-900/20 transition">
+                                <td class="py-4 px-6 font-medium text-white flex items-center space-x-3">
+                                    <span class="bg-amber-500/10 text-amber-500 p-2 rounded-lg">
+                                        <i class="fa-solid fa-users text-base"></i>
+                                    </span>
+                                    <div>
+                                        <p class="font-semibold">Co-Working & Meeting Room</p>
+                                        <p class="text-xs text-slate-400 font-normal">พื้นที่โต๊ะระดมความคิดและกระดานอัจฉริยะกลุ่ม</p>
+                                    </div>
+                                </td>
+                                <td class="py-4 px-6 text-center" id="status-cell-zone4-morning"></td>
+                                <td class="py-4 px-6 text-center" id="status-cell-zone4-afternoon"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Grid Layout สำหรับจองห้อง -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                
+                <!-- ซ้ายและกลาง: ฟอร์มกรอกข้อมูลการจอง -->
+                <div class="lg:col-span-2 space-y-6">
+                    
+                    <!-- ขั้นตอนที่ 1: เลือกห้อง/โซน -->
+                    <div class="bg-slate-900/40 border border-slate-800 rounded-2xl p-6 backdrop-blur">
+                        <h2 class="text-lg font-semibold text-white mb-4 flex items-center">
+                            <span class="bg-orange-500/10 text-orange-400 w-8 h-8 rounded-xl flex items-center justify-center font-bold mr-3 border border-orange-500/20">1</span>
+                            เลือกโซน / ห้องปฏิบัติการ
+                        </h2>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="zone-container">
+                            <!-- โซน 1 -->
+                            <div onclick="selectZone('zone1', '3D Printing')" id="zone1" class="zone-card border-2 border-slate-800 bg-slate-900/60 p-4 rounded-xl cursor-pointer hover:border-orange-500/40 hover:bg-slate-900 transition duration-300 group">
+                                <div class="flex justify-between items-start mb-2">
+                                    <span class="bg-orange-500/10 text-orange-500 p-2 rounded-lg group-hover:bg-orange-500 group-hover:text-white transition duration-300">
+                                        <i class="fa-solid fa-cube text-lg"></i>
+                                    </span>
+                                    <span class="text-xs bg-slate-800 text-slate-400 px-2.5 py-1 rounded-full font-medium" id="badge-zone1">ตรวจสอบด้านบน</span>
+                                </div>
+                                <h3 class="font-semibold text-white text-base">3D Printing</h3>
+                                <p class="text-xs text-slate-400 mt-1">เครื่องพิมพ์ 3 มิติ และเครื่องสแกนวัตถุความละเอียดสูง</p>
+                            </div>
+
+                            <!-- โซน 2 -->
+                            <div onclick="selectZone('zone2', 'Laser cut')" id="zone2" class="zone-card border-2 border-slate-800 bg-slate-900/60 p-4 rounded-xl cursor-pointer hover:border-orange-500/40 hover:bg-slate-900 transition duration-300 group">
+                                <div class="flex justify-between items-start mb-2">
+                                    <span class="bg-amber-500/10 text-amber-500 p-2 rounded-lg group-hover:bg-amber-500 group-hover:text-white transition duration-300">
+                                        <i class="fa-solid fa-scissors text-lg"></i>
+                                    </span>
+                                    <span class="text-xs bg-slate-800 text-slate-400 px-2.5 py-1 rounded-full font-medium" id="badge-zone2">ตรวจสอบด้านบน</span>
+                                </div>
+                                <h3 class="font-semibold text-white text-base">Laser cut</h3>
+                                <p class="text-xs text-slate-400 mt-1">เครื่องเจาะและตัดแผ่นอะคริลิค/วัสดุด้วยเลเซอร์</p>
+                            </div>
+
+                            <!-- โซน 3 -->
+                            <div onclick="selectZone('zone3', 'CNC Room')" id="zone3" class="zone-card border-2 border-slate-800 bg-slate-900/60 p-4 rounded-xl cursor-pointer hover:border-orange-500/40 hover:bg-slate-900 transition duration-300 group">
+                                <div class="flex justify-between items-start mb-2">
+                                    <span class="bg-orange-500/10 text-orange-500 p-2 rounded-lg group-hover:bg-orange-500 group-hover:text-white transition duration-300">
+                                        <i class="fa-solid fa-gears text-lg"></i>
+                                    </span>
+                                    <span class="text-xs bg-slate-800 text-slate-400 px-2.5 py-1 rounded-full font-medium" id="badge-zone3">ตรวจสอบด้านบน</span>
+                                </div>
+                                <h3 class="font-semibold text-white text-base">CNC Room</h3>
+                                <p class="text-xs text-slate-400 mt-1">ห้องสลักลาย เจาะกลึงไม้และโลหะแผ่นอ่อน</p>
+                            </div>
+
+                            <!-- โซน 4 -->
+                            <div onclick="selectZone('zone4', 'Co-Working & Meeting Room')" id="zone4" class="zone-card border-2 border-slate-800 bg-slate-900/60 p-4 rounded-xl cursor-pointer hover:border-orange-500/40 hover:bg-slate-900 transition duration-300 group">
+                                <div class="flex justify-between items-start mb-2">
+                                    <span class="bg-amber-500/10 text-amber-500 p-2 rounded-lg group-hover:bg-amber-500 group-hover:text-white transition duration-300">
+                                        <i class="fa-solid fa-users text-lg"></i>
+                                    </span>
+                                    <span class="text-xs bg-slate-800 text-slate-400 px-2.5 py-1 rounded-full font-medium" id="badge-zone4">ตรวจสอบด้านบน</span>
+                                </div>
+                                <h3 class="font-semibold text-white text-base">Co-Working & Meeting Room</h3>
+                                <p class="text-xs text-slate-400 mt-1">พื้นที่โต๊ะระดมความคิดและกระดานอัจฉริยะกลุ่ม</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ขั้นตอนที่ 2: วันและเวลา (ช่วงเวลา 09:00 - 16:00 น.) -->
+                    <div class="bg-slate-900/40 border border-slate-800 rounded-2xl p-6 backdrop-blur">
+                        <h2 class="text-lg font-semibold text-white mb-4 flex items-center">
+                            <span class="bg-orange-500/10 text-orange-400 w-8 h-8 rounded-xl flex items-center justify-center font-bold mr-3 border border-orange-500/20">2</span>
+                            กำหนดวันและช่วงเวลา (09:00 - 16:00 น.)
+                        </h2>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">วันที่ต้องการเข้าใช้</label>
+                                <input type="date" id="booking-date" onchange="onBookingDateChange(this.value)" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-orange-500 transition">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">รอบเวลาที่เปิดบริการ</label>
+                                <select id="booking-time" onchange="updateSummary()" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-orange-500 transition">
+                                    <option value="">-- กรุณาเลือกช่วงเวลา --</option>
+                                    <option value="09:00 - 12:00">รอบเช้า (09:00 - 12:00 น.)</option>
+                                    <option value="13:00 - 16:00">รอบบ่าย (13:00 - 16:00 น.)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ขั้นตอนที่ 3: ข้อมูลผู้จอง -->
+                    <div class="bg-slate-900/40 border border-slate-800 rounded-2xl p-6 backdrop-blur">
+                        <h2 class="text-lg font-semibold text-white mb-4 flex items-center">
+                            <span class="bg-orange-500/10 text-orange-400 w-8 h-8 rounded-xl flex items-center justify-center font-bold mr-3 border border-orange-500/20">3</span>
+                            รายละเอียดผู้ทำเรื่องจอง
+                        </h2>
+                        
+                        <div class="space-y-4">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">ชื่อ - นามสกุลจริง</label>
+                                    <input type="text" id="user-name" oninput="updateSummary()" placeholder="เช่น นายวิทยา รักชาติ" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-3 text-white placeholder-slate-600 focus:outline-none focus:border-orange-500 transition">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">รหัสประจำตัว (นศ. / พนักงาน)</label>
+                                    <input type="text" id="user-id" placeholder="เช่น 64102100XX" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-3 text-white placeholder-slate-600 focus:outline-none focus:border-orange-500 transition">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">เบอร์โทรติดต่อ</label>
+                                    <input type="tel" id="user-phone" oninput="updateSummary()" placeholder="เช่น 0891234567" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-3 text-white placeholder-slate-600 focus:outline-none focus:border-orange-500 transition">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">สถานะผู้ใช้บริการ</label>
+                                    <select id="user-status" onchange="onStatusChange(); updateSummary();" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-orange-500 transition cursor-pointer">
+                                        <option value="student">นักศึกษา</option>
+                                        <option value="teacher">อาจารย์ / บุคลากร</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">ระดับชั้นการศึกษา</label>
+                                    <select id="user-level" onchange="updateSummary()" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-orange-500 transition cursor-pointer">
+                                        <option value="ปวช.">ปวช.</option>
+                                        <option value="ปวส.">ปวส.</option>
+                                        <option value="ป.ตรี" selected>ป.ตรี</option>
+                                        <option value="ป.โท">ป.โท</option>
+                                        <option value="ป.เอก">ป.เอก</option>
+                                        <option value="บุคลากร/อาจารย์">- สำหรับบุคลากร -</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">เป้าหมาย / รายละเอียดโครงการ</label>
+                                <textarea id="user-purpose" rows="3" placeholder="อธิบายสั้นๆ เกี่ยวกับกิจกรรมที่ต้องการเข้ามาทำ..." class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-3 text-white placeholder-slate-600 focus:outline-none focus:border-orange-500 transition"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- ฝั่งขวา: การ์ดสรุปผลการจอง (Live Preview Summary) -->
+                <div class="lg:col-span-1">
+                    <div class="bg-gradient-to-b from-slate-900 to-slate-900/40 border border-orange-500/30 rounded-2xl p-6 sticky top-28 shadow-xl shadow-orange-500/5">
+                        <h2 class="text-lg font-bold text-white mb-4 flex items-center justify-between">
+                            <span>สรุปข้อมูลการจอง</span>
+                            <span class="text-[10px] bg-orange-500/20 text-orange-400 px-2.5 py-1 rounded-full font-bold uppercase tracking-wider">Live Preview</span>
+                        </h2>
+
+                        <div class="border-t border-b border-slate-800 py-4 my-4 space-y-4 text-sm">
+                            <div class="flex justify-between items-start">
+                                <span class="text-slate-400"><i class="fa-solid fa-map-location-dot mr-2 text-orange-500"></i>พื้นที่ที่เลือก:</span>
+                                <span id="summary-zone" class="text-white font-medium text-right max-w-[170px]">ยังไม่ได้เลือก</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-400"><i class="fa-regular fa-calendar-days mr-2 text-orange-500"></i>วันที่เข้าใช้:</span>
+                                <span id="summary-date" class="text-white font-medium">ยังไม่ได้เลือก</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-400"><i class="fa-regular fa-clock mr-2 text-orange-500"></i>เวลา:</span>
+                                <span id="summary-time" class="text-white font-medium">ยังไม่ได้เลือก</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-400"><i class="fa-regular fa-user mr-2 text-orange-500"></i>ผู้จอง:</span>
+                                <span id="summary-name" class="text-white font-medium">ยังไม่ได้ระบุ</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-400"><i class="fa-solid fa-phone mr-2 text-orange-500"></i>เบอร์โทร:</span>
+                                <span id="summary-phone" class="text-white font-medium">ยังไม่ได้ระบุ</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-400"><i class="fa-solid fa-graduation-cap mr-2 text-orange-500"></i>กลุ่มระดับชั้น:</span>
+                                <span id="summary-class" class="text-white font-medium">ยังไม่ได้ระบุ</span>
+                            </div>
+                        </div>
+
+                        <!-- Confirm Button -->
+                        <button onclick="submitBooking()" class="w-full bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white font-semibold py-3 px-4 rounded-xl transition duration-300 flex items-center justify-center space-x-2 shadow-lg shadow-orange-600/20 active:scale-[0.98]">
+                            <i class="fa-regular fa-calendar-check"></i>
+                            <span>ยืนยันการจองห้อง</span>
+                        </button>
+                        <p class="text-center text-[11px] text-slate-500 mt-3">ระบบจำลองการบันทึกคิวการจองภายในหน้านี้ทันที</p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ==================== TAB 2: ADMIN PANEL TAB ==================== -->
+        <div id="admin-tab-content" class="hidden space-y-8 animate-fade-in">
+            <section class="bg-slate-900/50 border border-slate-800 rounded-2xl p-6 backdrop-blur">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 border-b border-slate-800 pb-4">
+                    <div>
+                        <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-folder-tree text-amber-500"></i>
+                            แผงจัดการและตรวจสอบประวัติการจอง (Admin Dashboard)
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-1">ผู้ดูแลสามารถอนุมัติ ปฏิเสธ หรือลบข้อมูลคำขอของนักศึกษา/พนักงานได้จากตารางด้านล่าง</p>
+                    </div>
+                    <!-- สรุปผลลัพธ์ด่วน (Quick Stats) -->
+                    <div class="flex items-center gap-4">
+                        <div class="bg-slate-950 px-4 py-2 rounded-xl border border-slate-800/80 text-center">
+                            <span class="text-[10px] text-slate-400 block uppercase font-bold">คิวจองทั้งหมด</span>
+                            <span id="stat-total" class="text-lg font-black text-white">0</span>
+                        </div>
+                        <div class="bg-slate-950 px-4 py-2 rounded-xl border border-slate-800/80 text-center">
+                            <span class="text-[10px] text-emerald-500 block uppercase font-bold">อนุมัติแล้ว</span>
+                            <span id="stat-approved" class="text-lg font-black text-emerald-400">0</span>
+                        </div>
+                        <div class="bg-slate-950 px-4 py-2 rounded-xl border border-slate-800/80 text-center">
+                            <span class="text-[10px] text-amber-500 block uppercase font-bold">รอตรวจสอบ</span>
+                            <span id="stat-pending" class="text-lg font-black text-amber-400">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- แถบเลือกสถานะย่อยของแอดมิน (Admin Status Tabs Sub-navigation) -->
+                <div class="flex items-center gap-2 border-b border-slate-800/80 pb-4 mb-4 overflow-x-auto scrollbar-none">
+                    <button onclick="setAdminFilter('all')" id="admin-filter-all" class="px-4 py-2 rounded-lg text-xs font-semibold bg-orange-500/20 text-orange-400 border border-orange-500/30 transition-all cursor-pointer">
+                        ทั้งหมด
+                    </button>
+                    <button onclick="setAdminFilter('pending')" id="admin-filter-pending" class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-900 text-slate-400 hover:text-white transition-all border border-transparent cursor-pointer">
+                        รออนุมัติ
+                    </button>
+                    <button onclick="setAdminFilter('approved')" id="admin-filter-approved" class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-900 text-slate-400 hover:text-white transition-all border border-transparent cursor-pointer">
+                        อนุมัติแล้ว
+                    </button>
+                    <button onclick="setAdminFilter('rejected')" id="admin-filter-rejected" class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-900 text-slate-400 hover:text-white transition-all border border-transparent cursor-pointer">
+                        ไม่อนุมัติ
+                    </button>
+                </div>
+
+                <!-- ตารางบันทึกข้อมูลประวัติจองทั้งหมด -->
+                <div class="overflow-x-auto rounded-xl border border-slate-800">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-950 border-b border-slate-800 text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                                <th class="py-4 px-6">ผู้ทำเรื่องจอง / สังกัดติดต่อ</th>
+                                <th class="py-4 px-6">โซนปฏิบัติการ</th>
+                                <th class="py-4 px-6">วันเข้าใช้งาน</th>
+                                <th class="py-4 px-6">รอบช่วงเวลา</th>
+                                <th class="py-4 px-6">วัตถุประสงค์</th>
+                                <th class="py-4 px-6 text-center">สถานะสิทธิ์</th>
+                                <th class="py-4 px-6 text-right">ดำเนินการแอดมิน</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-booking-rows" class="divide-y divide-slate-800/60 text-sm">
+                            <!-- บันทึกผู้จองทั้งหมดจะถูกประมวลผลขึ้นตรงนี้ด้วย JavaScript -->
+                            <tr id="empty-booking-placeholder">
+                                <td colspan="7" class="py-10 text-center text-slate-500">
+                                    <i class="fa-regular fa-folder-open text-3xl mb-3 block text-slate-600"></i>
+                                    ยังไม่มีคิวการจองในระบบขณะนี้
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- หน้าต่างป๊อปอัปแจ้งจองสำเร็จแบบโมเดิร์น (Success Custom Modal) -->
+    <div id="success-modal" class="fixed inset-0 bg-slate-950/90 z-50 flex items-center justify-center p-4 hidden backdrop-blur-sm animate-fade-in">
+        <div class="bg-slate-900 border border-slate-800 p-6 md:p-8 rounded-2xl max-w-md w-full text-center relative overflow-hidden shadow-2xl">
+            <!-- เอฟเฟกต์แสงไฟกลมๆ ในโมดอล -->
+            <div class="absolute -top-10 -left-10 w-32 h-32 bg-orange-500/15 rounded-full blur-2xl"></div>
+            
+            <div class="w-16 h-16 bg-orange-500/10 text-orange-500 rounded-full flex items-center justify-center text-3xl mx-auto mb-4 border border-orange-500/20">
+                <i class="fa-solid fa-circle-check"></i>
+            </div>
+            
+            <h3 class="text-xl font-bold text-white mb-2">ส่งสิทธิ์การจองสำเร็จ!</h3>
+            <p class="text-sm text-slate-400 mb-6">คำขอจองพื้นที่ของคุณได้รับการส่งเข้าระบบ ITC FABLAB เรียบร้อยแล้ว</p>
+            
+            <!-- สรุปสั้นๆ ในโมดอล -->
+            <div class="bg-slate-950/50 rounded-xl p-4 text-left text-xs space-y-2 mb-6 border border-slate-800/80">
+                <div class="flex justify-between"><span class="text-slate-500">สถานที่:</span> <span id="modal-zone" class="text-white font-medium">3D Printing</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">วันเข้าใช้งาน:</span> <span id="modal-date" class="text-white font-medium">1 ม.ค.</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">รอบเวลา:</span> <span id="modal-time" class="text-white font-medium">09:00 - 12:00 น.</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">ชื่อผู้จอง:</span> <span id="modal-name" class="text-white font-medium">สมชาย</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">เบอร์โทรศัพท์:</span> <span id="modal-phone" class="text-white font-medium">089xxxxxxx</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">สถานะ & ระดับชั้น:</span> <span id="modal-class-group" class="text-white font-medium">นักศึกษา / ป.ตรี</span></div>
+            </div>
+
+            <button onclick="closeSuccessModal()" class="w-full bg-orange-600 hover:bg-orange-500 text-white font-medium py-2.5 px-4 rounded-xl transition duration-150">
+                ตกลง / กลับหน้าหลัก
+            </button>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800 bg-slate-950 mt-16 text-xs text-slate-500 py-8 text-center relative z-10">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center space-x-2">
+                <i class="fa-solid fa-fire text-orange-500"></i>
+                <span class="font-bold text-slate-300">ITC FABLAB</span>
+                <span>| Innovation & Creativity Space</span>
+            </div>
+            <p>© 2026 ITC FABLAB. พัฒนาขึ้นสำหรับการจองห้องออนไลน์และระบบบริหารจัดการนวัตกรรม</p>
+        </div>
+    </footer>
+
+    <!-- Script ควบคุมการทำงาน (App Logic) -->
+    <script>
+        // จำลองฐานข้อมูลการจองในแต่ละวัน (Mock Schedule Database)
+        // Key: 'YYYY-MM-DD', Value: { zoneId: { morning: 'free'/'busy', afternoon: 'free'/'busy' } }
+        let bookingDb = {};
+
+        // ล็อกรายการจองทั้งหมดที่เกิดขึ้น (สำหรับระบบแอดมิน)
+        let bookingLogs = [];
+        
+        // ตัวแปรเก็บสถานะฟิลเตอร์การเลือกดูของแอดมิน (all / pending / approved / rejected)
+        let currentAdminFilter = 'all';
+
+        let selectedZoneId = '';
+        let selectedZoneName = 'ยังไม่ได้เลือก';
+
+        window.onload = function() {
+            // ตั้งค่าวันที่ขั้นต่ำของระบบจองให้จองได้ตั้งแต่วันนี้เป็นต้นไป
+            const todayStr = new Date().toISOString().split('T')[0];
+            document.getElementById('booking-date').min = todayStr;
+            document.getElementById('booking-date').value = todayStr;
+
+            // ตั้งค่าเริ่มต้นของตัวเลือกตารางสถานะ
+            const statusDateFilter = document.getElementById('status-date-filter');
+            statusDateFilter.min = todayStr;
+            statusDateFilter.value = todayStr;
+
+            // สร้างข้อมูลจองจำลอง (Mock Data) สำหรับสัปดาห์นี้เพื่อเพิ่มความสมจริง
+            generateMockData(todayStr);
+
+            // เรนเดอร์แถบเลือกวันแบบด่วน (Dynamic Date Tabs) 7 วัน
+            renderDateTabs(todayStr);
+
+            // อัปเดตแสดงผลตารางสถานะเริ่มต้น
+            renderStatusTable(todayStr);
+            updateSummary();
+            renderAdminTable();
+        }
+
+        // ฟังก์ชันสร้างข้อมูลสถานะห้องจำลอง (เพื่อให้ดูเหมือนระบบใช้งานจริงที่มีสิทธิ์คนจองล่วงหน้า)
+        function generateMockData(baseDateStr) {
+            const dateObj = new Date(baseDateStr);
+            const zones = ['zone1', 'zone2', 'zone3', 'zone4'];
+            const zoneNames = {
+                'zone1': '3D Printing',
+                'zone2': 'Laser cut',
+                'zone3': 'CNC Room',
+                'zone4': 'Co-Working & Meeting Room'
+            };
+            
+            // ข้อมูลชื่อจำลองสำหรับระบบแอดมิน
+            const firstNames = ['สมเจตน์', 'เกวลิน', 'ธนทัต', 'นภัสสร', 'ปิยบุตร', 'อภิสิทธิ์', 'วรัญญู'];
+            const lastNames = ['รักเรียน', 'เรืองปัญญา', 'ใจมั่น', 'พูนทรัพย์', 'จิตรุ่งไพศาล', 'สิทธิโชค'];
+            const statuses = ['student', 'teacher'];
+            const levels = ['ปวช.', 'ปวส.', 'ป.ตรี', 'ป.โท', 'ป.เอก'];
+            
+            for (let i = 0; i < 7; i++) {
+                const tempDate = new Date(dateObj);
+                tempDate.setDate(dateObj.getDate() + i);
+                const dateKey = tempDate.toISOString().split('T')[0];
+
+                bookingDb[dateKey] = {
+                    zone1: { morning: 'free', afternoon: 'free' },
+                    zone2: { morning: 'free', afternoon: 'free' },
+                    zone3: { morning: 'free', afternoon: 'free' },
+                    zone4: { morning: 'free', afternoon: 'free' }
+                };
+
+                // สุ่มสร้างประวัติจองเข้าระบบแอดมิน 3 รายการเพื่อการเรียนรู้
+                if (i <= 2) {
+                    const randomZone = zones[Math.floor(Math.random() * zones.length)];
+                    const randomTime = Math.random() > 0.5 ? 'morning' : 'afternoon';
+                    
+                    bookingDb[dateKey][randomZone][randomTime] = 'busy';
+
+                    const bookingId = 'BK-' + Math.floor(100000 + Math.random() * 900000);
+                    const mockUser = firstNames[Math.floor(Math.random() * firstNames.length)] + ' ' + lastNames[Math.floor(Math.random() * lastNames.length)];
+                    const mockUserId = '6410' + Math.floor(100000 + Math.random() * 900000);
+                    const mockPhone = '08' + Math.floor(10000000 + Math.random() * 90000000);
+                    const mockStatus = statuses[Math.floor(Math.random() * statuses.length)];
+                    const mockLevel = mockStatus === 'teacher' ? 'บุคลากร/อาจารย์' : levels[Math.floor(Math.random() * levels.length)];
+
+                    bookingLogs.push({
+                        id: bookingId,
+                        zoneId: randomZone,
+                        zoneName: zoneNames[randomZone],
+                        date: dateKey,
+                        time: randomTime === 'morning' ? '09:00 - 12:00' : '13:00 - 16:00',
+                        userName: mockUser,
+                        userId: mockUserId,
+                        userPhone: mockPhone,
+                        userStatus: mockStatus,
+                        userLevel: mockLevel,
+                        purpose: 'โครงการทดสอบประสิทธิภาพต้นแบบประจำเดือน',
+                        status: 'approved' // ผ่านการอนุมัติแล้วเป็นสถานะเบื้องต้น
+                    });
+                }
+            }
+        }
+
+        // ตรวจสอบหรือสร้างเรคคอร์ดว่างสำหรับวันที่ระบุใน DB
+        function ensureDateInDb(dateKey) {
+            if (!bookingDb[dateKey]) {
+                bookingDb[dateKey] = {
+                    zone1: { morning: 'free', afternoon: 'free' },
+                    zone2: { morning: 'free', afternoon: 'free' },
+                    zone3: { morning: 'free', afternoon: 'free' },
+                    zone4: { morning: 'free', afternoon: 'free' }
+                };
+            }
+        }
+
+        // ฟังก์ชันเรนเดอร์แถบปุ่มวันแบบเร่งด่วน (7 วันข้างหน้า)
+        function renderDateTabs(baseDateStr) {
+            const container = document.getElementById('date-tabs-container');
+            container.innerHTML = '';
+            
+            const daysOfWeekThai = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+            const baseDate = new Date(baseDateStr);
+            const activeDateValue = document.getElementById('status-date-filter').value;
+            
+            for (let i = 0; i < 7; i++) {
+                const tempDate = new Date(baseDate);
+                tempDate.setDate(baseDate.getDate() + i);
+                const dateKey = tempDate.toISOString().split('T')[0];
+                
+                const dayName = i === 0 ? 'วันนี้' : (i === 1 ? 'พรุ่งนี้' : daysOfWeekThai[tempDate.getDay()]);
+                const dayNum = tempDate.getDate();
+                const monthName = tempDate.toLocaleDateString('th-TH', { month: 'short' });
+                
+                const isActive = dateKey === activeDateValue;
+                const activeClasses = isActive 
+                    ? 'border-orange-500 bg-orange-600/20 text-orange-400' 
+                    : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-700 hover:text-white';
+                
+                const tab = document.createElement('button');
+                tab.className = `flex flex-col items-center justify-center min-w-[76px] py-2.5 px-3 rounded-xl border-2 transition duration-200 text-center cursor-pointer select-none ${activeClasses}`;
+                tab.id = `date-tab-${dateKey}`;
+                tab.onclick = () => {
+                    document.getElementById('status-date-filter').value = dateKey;
+                    changeStatusDate(dateKey);
+                };
+                
+                tab.innerHTML = `
+                    <span class="text-[10px] uppercase font-bold tracking-wider">${dayName}</span>
+                    <span class="text-lg font-black my-0.5">${dayNum}</span>
+                    <span class="text-[9px] font-semibold">${monthName}</span>
+                `;
+                
+                container.appendChild(tab);
+            }
+        }
+
+        // อัปเดตไฮไลท์ของแถบปุ่มวันเมื่อวันที่เปลี่ยน
+        function updateActiveTab(activeDateKey) {
+            document.querySelectorAll('[id^="date-tab-"]').forEach(tab => {
+                const tabDate = tab.id.replace('date-tab-', '');
+                if (tabDate === activeDateKey) {
+                    tab.className = "flex flex-col items-center justify-center min-w-[76px] py-2.5 px-3 rounded-xl border-2 transition duration-200 text-center cursor-pointer select-none border-orange-500 bg-orange-600/20 text-orange-400";
+                } else {
+                    tab.className = "flex flex-col items-center justify-center min-w-[76px] py-2.5 px-3 rounded-xl border-2 transition duration-200 text-center cursor-pointer select-none border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-700 hover:text-white";
+                }
+            });
+        }
+
+        // ฟังก์ชันเมื่อเปลี่ยนสถานะผู้ใช้ (ปรับปรุงการเปิด/ปิด ระดับชั้นการศึกษา)
+        function onStatusChange() {
+            const status = document.getElementById('user-status').value;
+            const levelSelect = document.getElementById('user-level');
+            if (status === 'teacher') {
+                levelSelect.value = 'บุคลากร/อาจารย์';
+                levelSelect.disabled = true;
+                levelSelect.classList.add('opacity-50', 'bg-slate-900');
+            } else {
+                levelSelect.disabled = false;
+                levelSelect.value = 'ป.ตรี';
+                levelSelect.classList.remove('opacity-50', 'bg-slate-900');
+            }
+        }
+
+        // ฟังก์ชันสลับเมนู (Tabs Switcher)
+        function switchTab(targetTab) {
+            const bookingTabBtn = document.getElementById('nav-booking');
+            const adminTabBtn = document.getElementById('nav-admin');
+            const bookingContent = document.getElementById('booking-tab-content');
+            const adminContent = document.getElementById('admin-tab-content');
+
+            if (targetTab === 'booking-tab') {
+                // แสดงหน้าจองห้อง
+                bookingTabBtn.className = "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all text-orange-500 bg-slate-900 shadow-inner";
+                adminTabBtn.className = "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-slate-400 hover:text-white transition-all";
+                
+                bookingContent.classList.remove('hidden');
+                adminContent.classList.add('hidden');
+                
+                // โหลดความสดใหม่ของตารางสถานะ
+                const curDate = document.getElementById('status-date-filter').value;
+                renderStatusTable(curDate);
+            } else {
+                // แสดงระบบผู้ดูแลระบบ (Admin)
+                adminTabBtn.className = "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all text-orange-500 bg-slate-900 shadow-inner";
+                bookingTabBtn.className = "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-slate-400 hover:text-white transition-all";
+                
+                adminContent.classList.remove('hidden');
+                bookingContent.classList.add('hidden');
+                
+                // โหลดความสดใหม่ของตารางแอดมิน
+                renderAdminTable();
+                showToast('เข้าสู่ระบบแอดมินเรียบร้อยแล้ว 🔒', 'success');
+            }
+        }
+
+        // เมื่อมีการเปลี่ยนวันที่แสดงตารางในส่วน filter ด้านบน
+        function changeStatusDate(dateValue) {
+            renderStatusTable(dateValue);
+            updateActiveTab(dateValue);
+            showToast(`แสดงสถานะห้องของวันที่ ${formatDateThai(dateValue)}`, 'success');
+        }
+
+        // เมื่อผู้ใช้เลือกเปลี่ยนวันที่ในฟอร์มการจอง (ขั้นตอนที่ 2)
+        function onBookingDateChange(dateValue) {
+            // ซิงค์ปุ่มฟิลเตอร์สถานะให้ตรงกันเพื่อให้ผู้ใช้เช็คความว่างได้ง่าย
+            document.getElementById('status-date-filter').value = dateValue;
+            renderStatusTable(dateValue);
+            updateActiveTab(dateValue);
+            updateSummary();
+        }
+
+        // เรนเดอร์ตารางสถานะของวันที่ระบุ
+        function renderStatusTable(dateKey) {
+            ensureDateInDb(dateKey);
+            const data = bookingDb[dateKey];
+
+            const zones = ['zone1', 'zone2', 'zone3', 'zone4'];
+            const times = ['morning', 'afternoon'];
+
+            zones.forEach(zone => {
+                times.forEach(time => {
+                    const status = data[zone][time];
+                    const cellId = `status-cell-${zone}-${time}`;
+                    const cell = document.getElementById(cellId);
+                    
+                    if (status === 'free') {
+                        cell.innerHTML = `
+                            <button onclick="quickSelect('${zone}', '${time}', '${dateKey}')" 
+                                class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500 hover:text-white transition duration-200 border border-emerald-500/20 text-xs font-semibold cursor-pointer shadow-sm">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                ว่าง (กดเลือก)
+                            </button>
+                        `;
+                    } else {
+                        cell.innerHTML = `
+                            <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-red-500/10 text-red-400 border border-red-500/20 text-xs font-semibold">
+                                <span class="w-1.5 h-1.5 rounded-full bg-red-400"></span>
+                                ไม่ว่าง / จองแล้ว
+                            </span>
+                        `;
+                    }
+                });
+
+                // อัปเดตสถานะของแถวตัวเลือกที่การ์ดขั้นตอนที่ 1 ด้วย
+                const cardBadge = document.getElementById(`badge-${zone}`);
+                const morningStatus = data[zone]['morning'] === 'free';
+                const afternoonStatus = data[zone]['afternoon'] === 'free';
+
+                if (morningStatus && afternoonStatus) {
+                    cardBadge.className = "text-xs bg-emerald-500/10 text-emerald-400 px-2.5 py-1 rounded-full font-medium";
+                    cardBadge.innerText = "ว่างทั้งวัน";
+                } else if (!morningStatus && !afternoonStatus) {
+                    cardBadge.className = "text-xs bg-red-500/10 text-red-400 px-2.5 py-1 rounded-full font-medium";
+                    cardBadge.innerText = "เต็มแล้ว";
+                } else {
+                    cardBadge.className = "text-xs bg-amber-500/10 text-amber-400 px-2.5 py-1 rounded-full font-medium";
+                    cardBadge.innerText = "ว่างบางช่วง";
+                }
+            });
+        }
+
+        // ฟังก์ชัน Quick Select: กดช่องที่ว่างในตารางแล้วเซ็ตค่าในฟอร์มอัตโนมัติ
+        function quickSelect(zoneId, timeSlot, dateKey) {
+            // 1. ตั้งค่าวันที่ในฟอร์มจอง
+            document.getElementById('booking-date').value = dateKey;
+
+            // 2. ตั้งค่าช่วงเวลา
+            const selectTime = document.getElementById('booking-time');
+            selectTime.value = timeSlot === 'morning' ? '09:00 - 12:00' : '13:00 - 16:00';
+
+            // 3. คลิกเลือกห้องให้ผู้ใช้โดยอัตโนมัติ
+            const zoneNameMap = {
+                'zone1': '3D Printing',
+                'zone2': 'Laser cut',
+                'zone3': 'CNC Room',
+                'zone4': 'Co-Working & Meeting Room'
+            };
+            selectZone(zoneId, zoneNameMap[zoneId]);
+            
+            // เลื่อนหน้าจอลงมาที่ส่วนของแบบฟอร์มอย่างนุ่มนวล
+            document.getElementById('booking-date').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            
+            showToast(`เลือก ${zoneNameMap[zoneId]} รอบ ${selectTime.value} เรียบร้อยแล้ว`, 'success');
+        }
+
+        // ระบบแจ้งเตือนพ็อปอัปแบบ Toast
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const bgClass = type === 'success' ? 'border-emerald-500/30 bg-slate-900' : 'border-red-500/30 bg-slate-900';
+            const textClass = type === 'success' ? 'text-emerald-400' : 'text-red-400';
+            const iconClass = type === 'success' ? 'fa-regular fa-circle-check' : 'fa-solid fa-triangle-exclamation';
+
+            toast.className = `flex items-center gap-3 px-4 py-3 rounded-xl border ${bgClass} shadow-xl transition duration-300 transform translate-x-full`;
+            toast.innerHTML = `
+                <i class="${iconClass} ${textClass} text-lg"></i>
+                <span class="text-sm text-slate-100 font-medium">${message}</span>
+            `;
+
+            container.appendChild(toast);
+            
+            // เล่นแอนิเมชันตอนแสดงผล
+            setTimeout(() => {
+                toast.classList.remove('translate-x-full');
+            }, 100);
+
+            // ลบแจ้งเตือนหลังจากผ่านไป 3.5 วินาที
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => { toast.remove(); }, 300);
+            }, 3500);
+        }
+
+        // ฟังก์ชันเลือกโซนห้องปฏิบัติการ
+        function selectZone(id, zoneName) {
+            document.querySelectorAll('.zone-card').forEach(card => {
+                card.classList.remove('border-orange-500', 'bg-orange-950/20');
+                card.classList.add('border-slate-800', 'bg-slate-900/60');
+            });
+
+            const selectedCard = document.getElementById(id);
+            selectedCard.classList.remove('border-slate-800', 'bg-slate-900/60');
+            selectedCard.classList.add('border-orange-500', 'bg-orange-950/20');
+
+            selectedZoneId = id;
+            selectedZoneName = zoneName;
+            
+            updateSummary();
+        }
+
+        // อัปเดตข้อมูลสรุปของฝั่งขวา (Live Summary Update)
+        function updateSummary() {
+            const dateInput = document.getElementById('booking-date').value;
+            const timeInput = document.getElementById('booking-time').value;
+            const nameInput = document.getElementById('user-name').value;
+            const phoneInput = document.getElementById('user-phone').value;
+            const statusInput = document.getElementById('user-status').value;
+            const levelInput = document.getElementById('user-level').value;
+
+            const statusText = statusInput === 'teacher' ? 'อาจารย์/บุคลากร' : `นักศึกษา / ${levelInput}`;
+
+            document.getElementById('summary-zone').innerText = selectedZoneName;
+            document.getElementById('summary-date').innerText = dateInput ? formatDateThai(dateInput) : 'ยังไม่ได้เลือก';
+            document.getElementById('summary-time').innerText = timeInput || 'ยังไม่ได้เลือก';
+            document.getElementById('summary-name').innerText = nameInput || 'ยังไม่ได้ระบุ';
+            document.getElementById('summary-phone').innerText = phoneInput || 'ยังไม่ได้ระบุ';
+            document.getElementById('summary-class').innerText = statusText;
+        }
+
+        // แปลงฟอร์แมตวันที่แบบสั้นภาษาไทย
+        function formatDateThai(dateStr) {
+            const dateObj = new Date(dateStr);
+            return dateObj.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+        }
+
+        // ฟังก์ชันยืนยันส่งฟอร์มการจอง
+        function submitBooking() {
+            const dateInput = document.getElementById('booking-date').value;
+            const timeInput = document.getElementById('booking-time').value;
+            const nameInput = document.getElementById('user-name').value;
+            const idInput = document.getElementById('user-id').value;
+            const phoneInput = document.getElementById('user-phone').value;
+            const statusInput = document.getElementById('user-status').value;
+            const levelInput = document.getElementById('user-level').value;
+            const purposeInput = document.getElementById('user-purpose').value || 'ไม่มีคำอธิบายเพิ่มเติม';
+
+            // ตรวจสอบการกรอกข้อมูล
+            if (!selectedZoneId) {
+                showToast('กรุณาเลือก โซน/ห้องปฏิบัติการที่ต้องการจอง', 'error');
+                return;
+            }
+            if (!dateInput || !timeInput) {
+                showToast('กรุณาระบุ วันและเวลา ที่เข้าใช้ให้เรียบร้อย', 'error');
+                return;
+            }
+            if (!nameInput.trim() || !idInput.trim()) {
+                showToast('กรุณาระบุชื่อผู้จองและรหัสตัวตนให้ครบถ้วน', 'error');
+                return;
+            }
+            if (!phoneInput.trim()) {
+                showToast('กรุณากรอกเบอร์โทรติดต่อกลับ', 'error');
+                return;
+            }
+
+            // ตรวจสอบกับฐานข้อมูลสถานะจำลองว่ามีการถูกแทรกตัดคิวไปรึยัง
+            const dbTimeSlot = timeInput === '09:00 - 12:00' ? 'morning' : 'afternoon';
+            ensureDateInDb(dateInput);
+            
+            if (bookingDb[dateInput][selectedZoneId][dbTimeSlot] === 'busy') {
+                showToast('ขออภัยด้วยครับ! โซนนี้ในช่วงเวลาดังกล่าวถูกจองตัดหน้าไปเรียบร้อยแล้ว', 'error');
+                return;
+            }
+
+            // --- จำลองกระบวนการเซฟเข้า Database สำเร็จ ---
+            bookingDb[dateInput][selectedZoneId][dbTimeSlot] = 'busy';
+
+            // บันทึก Log เข้าระบบแอดมิน (Status แรกเริ่มคือ 'pending' เพื่อให้แอดมินไปตัดสินใจ)
+            const bookingId = 'BK-' + Math.floor(100000 + Math.random() * 900000);
+            bookingLogs.unshift({
+                id: bookingId,
+                zoneId: selectedZoneId,
+                zoneName: selectedZoneName,
+                date: dateInput,
+                time: timeInput,
+                userName: nameInput,
+                userId: idInput,
+                userPhone: phoneInput,
+                userStatus: statusInput,
+                userLevel: levelInput,
+                purpose: purposeInput,
+                status: 'pending' // รอนุมัติ
+            });
+
+            // นำข้อมูลไปใส่ในหน้าตากล่องป็อปอัปแจ้งความสำเร็จ (Success Modal)
+            const displayStatusText = statusInput === 'teacher' ? 'อาจารย์ / บุคลากร' : `นักศึกษา (${levelInput})`;
+            document.getElementById('modal-zone').innerText = selectedZoneName;
+            document.getElementById('modal-date').innerText = formatDateThai(dateInput);
+            document.getElementById('modal-time').innerText = timeInput;
+            document.getElementById('modal-name').innerText = `${nameInput} (${idInput})`;
+            document.getElementById('modal-phone').innerText = phoneInput;
+            document.getElementById('modal-class-group').innerText = displayStatusText;
+
+            // แสดงโมดอลความสำเร็จ
+            document.getElementById('success-modal').classList.remove('hidden');
+        }
+
+        // ปิดหน้าต่าง Success Modal และทำการรีเซ็ตข้อมูลทั้งหมด
+        function closeSuccessModal() {
+            document.getElementById('success-modal').classList.add('hidden');
+            
+            // รีเซ็ตฟอร์มกรอกและอัปเดตตารางสรุป
+            const lastActiveDate = document.getElementById('booking-date').value;
+            resetBookingForm(lastActiveDate);
+            showToast('บันทึกคำขอยื่นจองของคุณลงทะเบียนแล้ว!', 'success');
+        }
+
+        // ฟังก์ชันล้างข้อมูลบนแบบฟอร์ม
+        function resetBookingForm(lastActiveDate) {
+            document.getElementById('booking-time').value = '';
+            document.getElementById('user-name').value = '';
+            document.getElementById('user-id').value = '';
+            document.getElementById('user-phone').value = '';
+            document.getElementById('user-status').value = 'student';
+            document.getElementById('user-level').value = 'ป.ตรี';
+            document.getElementById('user-level').disabled = false;
+            document.getElementById('user-level').classList.remove('opacity-50', 'bg-slate-900');
+            document.getElementById('user-purpose').value = '';
+            
+            document.querySelectorAll('.zone-card').forEach(card => {
+                card.classList.remove('border-orange-500', 'bg-orange-950/20');
+                card.classList.add('border-slate-800', 'bg-slate-900/60');
+            });
+
+            selectedZoneId = '';
+            selectedZoneName = 'ยังไม่ได้เลือก';
+            
+            // โหลดตารางสถานะของวันนี้ใหม่
+            renderStatusTable(lastActiveDate);
+            updateSummary();
+        }
+
+        // ==================== ADMIN CORE LOGIC ====================
+        // ฟังก์ชันเมื่อเปลี่ยนแท็บการกรองประวัติในส่วนของแอดมิน
+        function setAdminFilter(filterType) {
+            currentAdminFilter = filterType;
+            
+            const filters = ['all', 'pending', 'approved', 'rejected'];
+            filters.forEach(type => {
+                const button = document.getElementById(`admin-filter-${type}`);
+                if (type === filterType) {
+                    button.className = "px-4 py-2 rounded-lg text-xs font-semibold bg-orange-500/20 text-orange-400 border border-orange-500/30 transition-all cursor-pointer";
+                } else {
+                    button.className = "px-4 py-2 rounded-lg text-xs font-semibold bg-slate-900 text-slate-400 hover:text-white transition-all border border-transparent cursor-pointer";
+                }
+            });
+
+            renderAdminTable();
+            
+            // แสดง Toast แจ้งผู้ใช้ว่าเปลี่ยนฟิลเตอร์แล้ว
+            const filterNamesThai = {
+                'all': 'ทั้งหมด',
+                'pending': 'รออนุมัติ',
+                'approved': 'อนุมัติแล้ว',
+                'rejected': 'ไม่อนุมัติ'
+            };
+            showToast(`กรองตารางเป็นสถานะ: ${filterNamesThai[filterType]}`, 'success');
+        }
+
+        // เรนเดอร์อัปเดตข้อมูลตารางของฝ่ายแอดมิน
+        function renderAdminTable() {
+            const tableBody = document.getElementById('admin-booking-rows');
+            
+            // คำนวณสถิติโดยอ้างอิงข้อมูลดิบหลักทั้งหมดเสมอ (ไม่ได้ฟิลเตอร์ออก)
+            let totalCount = bookingLogs.length;
+            let approvedCount = bookingLogs.filter(log => log.status === 'approved').length;
+            let pendingCount = bookingLogs.filter(log => log.status === 'pending').length;
+            updateAdminStats(totalCount, approvedCount, pendingCount);
+
+            // กรองข้อมูลตามแถบที่แอดมินกดเลือก
+            let filteredLogs = bookingLogs;
+            if (currentAdminFilter !== 'all') {
+                filteredLogs = bookingLogs.filter(log => log.status === currentAdminFilter);
+            }
+
+            if (filteredLogs.length === 0) {
+                tableBody.innerHTML = `
+                    <tr id="empty-booking-placeholder">
+                        <td colspan="7" class="py-10 text-center text-slate-500">
+                            <i class="fa-regular fa-folder-open text-3xl mb-3 block text-slate-600"></i>
+                            ไม่พบรายการคำขอจองห้องที่มีสถานะนี้ขณะนี้
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            let rowsHtml = '';
+
+            filteredLogs.forEach(log => {
+                // คลาสสีของป้ายสถานะ
+                let badgeClass = '';
+                let statusText = '';
+                if (log.status === 'approved') {
+                    badgeClass = 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
+                    statusText = 'อนุมัติแล้ว';
+                } else if (log.status === 'rejected') {
+                    badgeClass = 'bg-rose-500/10 text-rose-400 border-rose-500/20';
+                    statusText = 'ไม่อนุมัติ';
+                } else {
+                    badgeClass = 'bg-amber-500/10 text-amber-400 border-amber-500/20';
+                    statusText = 'รออนุมัติ';
+                }
+
+                // ปุ่มตัวเลือกแอดมิน
+                let actionButtons = '';
+                if (log.status === 'pending') {
+                    actionButtons = `
+                        <button onclick="approveBooking('${log.id}')" class="text-xs bg-emerald-500/20 hover:bg-emerald-500 hover:text-white text-emerald-400 px-2.5 py-1 rounded transition cursor-pointer">อนุมัติ</button>
+                        <button onclick="rejectBooking('${log.id}')" class="text-xs bg-rose-500/20 hover:bg-rose-500 hover:text-white text-rose-400 px-2.5 py-1 rounded transition cursor-pointer">ปฏิเสธ</button>
+                    `;
+                } else {
+                    actionButtons = `
+                        <button onclick="deleteBookingLog('${log.id}')" class="text-xs text-slate-400 hover:text-rose-400 transition cursor-pointer" title="ลบเรคคอร์ด"><i class="fa-regular fa-trash-can"></i></button>
+                    `;
+                }
+
+                const displayRole = log.userStatus === 'teacher' ? 'อาจารย์ / บุคลากร' : `นักศึกษา (${log.userLevel})`;
+
+                rowsHtml += `
+                    <tr class="hover:bg-slate-900/40 transition">
+                        <td class="py-4 px-6">
+                            <p class="font-semibold text-white">${log.userName}</p>
+                            <p class="text-xs text-slate-400">${log.userId} | <span class="text-orange-400">${displayRole}</span></p>
+                            <p class="text-xs text-slate-500 mt-1"><i class="fa-solid fa-phone text-xs mr-1"></i>${log.userPhone}</p>
+                        </td>
+                        <td class="py-4 px-6 text-orange-400 font-medium">${log.zoneName}</td>
+                        <td class="py-4 px-6 text-slate-300 font-mono">${formatDateThai(log.date)}</td>
+                        <td class="py-4 px-6 text-slate-300">${log.time} น.</td>
+                        <td class="py-4 px-6 text-slate-400 max-w-[200px] truncate" title="${log.purpose}">${log.purpose}</td>
+                        <td class="py-4 px-6 text-center">
+                            <span class="inline-block px-2.5 py-1 text-xs rounded border ${badgeClass}">${statusText}</span>
+                        </td>
+                        <td class="py-4 px-6 text-right space-x-1">${actionButtons}</td>
+                    </tr>
+                `;
+            });
+
+            tableBody.innerHTML = rowsHtml;
+        }
+
+        // อัปเดตตัวเลขแผงควบคุมสถิติแอดมิน
+        function updateAdminStats(total, approved, pending) {
+            document.getElementById('stat-total').innerText = total;
+            document.getElementById('stat-approved').innerText = approved;
+            document.getElementById('stat-pending').innerText = pending;
+        }
+
+        // แอดมินกด "อนุมัติการจอง"
+        function approveBooking(logId) {
+            const index = bookingLogs.findIndex(log => log.id === logId);
+            if (index !== -1) {
+                const log = bookingLogs[index];
+                log.status = 'approved';
+
+                // ยืนยันสิทธิ์ห้องในฐานข้อมูล
+                const dbTimeSlot = log.time === '09:00 - 12:00' ? 'morning' : 'afternoon';
+                ensureDateInDb(log.date);
+                bookingDb[log.date][log.zoneId][dbTimeSlot] = 'busy';
+
+                renderAdminTable();
+                showToast(`อนุมัติคำขอของ ${log.userName} เรียบร้อยแล้ว`, 'success');
+            }
+        }
+
+        // แอดมินกด "ปฏิเสธการจอง"
+        function rejectBooking(logId) {
+            const index = bookingLogs.findIndex(log => log.id === logId);
+            if (index !== -1) {
+                const log = bookingLogs[index];
+                log.status = 'rejected';
+
+                // คืนสถานะห้องให้กลายเป็นว่าง (Free) ในฐานข้อมูล
+                const dbTimeSlot = log.time === '09:00 - 12:00' ? 'morning' : 'afternoon';
+                ensureDateInDb(log.date);
+                bookingDb[log.date][log.zoneId][dbTimeSlot] = 'free';
+
+                renderAdminTable();
+                showToast(`ปฏิเสธคำขอของ ${log.userName} แล้ว`, 'error');
+            }
+        }
+
+        // แอดมินกด "ลบ Log ประวัติ"
+        function deleteBookingLog(logId) {
+            const index = bookingLogs.findIndex(log => log.id === logId);
+            if (index !== -1) {
+                const log = bookingLogs[index];
+                
+                // หากกำลังจะลบ Log ที่อนุมัติค้างไว้ ให้ปล่อยตัวบล็อกเวลาห้องเป็นว่างคืนก่อน
+                if (log.status === 'approved') {
+                    const dbTimeSlot = log.time === '09:00 - 12:00' ? 'morning' : 'afternoon';
+                    ensureDateInDb(log.date);
+                    bookingDb[log.date][log.zoneId][dbTimeSlot] = 'free';
+                }
+
+                bookingLogs.splice(index, 1);
+                renderAdminTable();
+                showToast('ลบรายการบันทึกเรียบร้อย', 'success');
+            }
+        }
+    </script>
+</body>
+</html>
